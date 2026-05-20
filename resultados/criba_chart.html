@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Benchmark Criba de Eratóstenes</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #f5f5f0;
+    color: #0f0f0f;
+    padding: 40px;
+    min-height: 100vh;
+    font-feature-settings: "ss01", "cv01", "cv11";
+  }
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    padding: 44px 54px;
+    border-radius: 16px;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.05);
+    border: 1px solid #ececea;
+  }
+  .header {
+    margin-bottom: 32px;
+    border-bottom: 1px solid #ececea;
+    padding-bottom: 24px;
+  }
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: #0f0f0f;
+    margin-bottom: 10px;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+    margin-top: 24px;
+  }
+  .chart-panel h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 18px;
+    color: #1a1a1a;
+    letter-spacing: -0.01em;
+  }
+  .chart-container {
+    position: relative;
+    height: 360px;
+  }
+  .footer {
+    margin-top: 32px;
+    padding-top: 22px;
+    border-top: 1px solid #ececea;
+    font-size: 12px;
+    color: #777;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    background: #1a1a1a;
+    color: #f5f5f0;
+    border-radius: 4px;
+    font-size: 11px;
+    margin-left: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Benchmark · Criba de Eratóstenes hasta N = 10<sup>8</sup></h1>
+    <div class="subtitle">
+      Mismo algoritmo en 5 implementaciones. Medición con hyperfine: 3 warmups + 20 corridas.
+      AMD Ryzen 7 5700 · WSL2 Ubuntu 24.04. <span class="badge">Resultado verificado: 5 761 455 primos</span>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-panel">
+      <h2>Vista general · escala completa</h2>
+      <div class="chart-container"><canvas id="chartFull"></canvas></div>
+    </div>
+    <div class="chart-panel">
+      <h2>Zoom · solo lenguajes compilados</h2>
+      <div class="chart-container"><canvas id="chartZoom"></canvas></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Tiempo medio en milisegundos. Las barras incluyen desviación estándar (σ).</span>
+    <span>Factor relativo respecto del más rápido (Rust = 1.00×)</span>
+  </div>
+</div>
+
+<script>
+const data = [
+  { name: "Python (puro)",   mean: 9712.2, std: 138.5, rel: 13.17, color: "#FFD43B" },
+  { name: "Java",            mean: 848.6,  std: 56.1,  rel: 1.15,  color: "#E76F00" },
+  { name: "C",               mean: 777.8,  std: 66.0,  rel: 1.06,  color: "#283593" },
+  { name: "Python + NumPy",  mean: 751.1,  std: 24.9,  rel: 1.02,  color: "#3776AB" },
+  { name: "Rust",            mean: 737.2,  std: 17.7,  rel: 1.00,  color: "#CE422B" },
+];
+
+const compiled = data.filter(d => d.mean < 2000);
+
+function buildChart(canvasId, dataset, title) {
+  const ctx = document.getElementById(canvasId).getContext("2d");
+  return new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: dataset.map(d => d.name),
+      datasets: [{
+        label: "Tiempo medio (ms)",
+        data: dataset.map(d => d.mean),
+        backgroundColor: dataset.map(d => d.color),
+        borderColor: dataset.map(d => d.color),
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: {
+        padding: { right: 180, top: 8, bottom: 8 }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const d = dataset[ctx.dataIndex];
+              return `${d.mean.toFixed(1)} ± ${d.std.toFixed(1)} ms  (${d.rel.toFixed(2)}× respecto del más rápido)`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          title: {
+            display: true,
+            text: "Tiempo (ms)",
+            font: { size: 12, family: "'Inter', sans-serif", weight: "500" },
+            color: "#666"
+          },
+          grid: { color: "#f0f0ec" },
+          ticks: { font: { family: "'JetBrains Mono', monospace", size: 11 }, color: "#888" }
+        },
+        y: {
+          grid: { display: false },
+          ticks: {
+            font: { size: 14, weight: "500", family: "'Inter', sans-serif" },
+            color: "#1a1a1a"
+          }
+        }
+      },
+      animation: { duration: 600 },
+    },
+    plugins: [{
+      id: "valueLabels",
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        ctx.save();
+        ctx.font = "600 12px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#0f0f0f";
+        ctx.textBaseline = "middle";
+        meta.data.forEach((bar, i) => {
+          const d = dataset[i];
+          const label = `${d.mean.toFixed(0)} ± ${d.std.toFixed(0)} ms  ·  ${d.rel.toFixed(2)}×`;
+          ctx.fillText(label, bar.x + 10, bar.y);
+        });
+        ctx.restore();
+      }
+    }]
+  });
+}
+
+buildChart("chartFull", data);
+buildChart("chartZoom", compiled);
+</script>
+</body>
+</html>

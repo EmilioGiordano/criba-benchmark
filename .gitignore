@@ -1,0 +1,19 @@
+# Binarios compilados
+criba/criba_c
+criba/criba_rust
+criba/*.class
+
+# Python
+**/__pycache__/
+*.pyc
+**/.venv/
+**/venv/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.swp
+
+# IDE
+.vscode/
+.idea/
