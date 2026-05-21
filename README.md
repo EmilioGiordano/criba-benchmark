@@ -1,5 +1,5 @@
 # Criba Benchmark
-Comparativa de rendimiento de la **Criba de Eratóstenes** implementada de manera funcionalmente equivalente en **Rust, C, Java y Python** (este último en dos variantes: puro y con NumPy). Trabajo desarrollado en el marco de la materia *Teoría de Lenguajes de Programación* (UNSADA, 2026).
+Comparativa de rendimiento de la **Criba de Eratóstenes** implementada de manera funcionalmente equivalente en **Rust, C, Java y Python** (este último en dos variantes: nativo y con NumPy). Trabajo desarrollado en el marco de la materia *Teoría de Lenguajes de Programación* (UNSADA, 2026).
 ## Resultados
 
 | Lenguaje         | Tiempo medio    | Factor relativo |
